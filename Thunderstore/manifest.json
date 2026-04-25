@@ -1,0 +1,10 @@
+{
+  "name": "CaptainExtraEffects",
+  "version_number": "1.0.1",
+  "website_url": "https://github.com/LowxRise/ROR2--Captain-Extra-Effects.git",
+  "description": "Adds Secondary Skill (Power Tazer) new effects for Captain, including canceling fall damage(default), extra jumps (optional), and an optional speed boost(optional).",
+  "dependencies": [
+    "bbepis-BepInExPack-5.4.2100",
+    "Rune580-Risk_Of_Options-2.0.0"
+  ]
+}
