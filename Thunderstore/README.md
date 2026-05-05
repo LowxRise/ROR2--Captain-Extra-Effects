@@ -2,7 +2,7 @@
 
 Adds extra effects to Captain's Power Tazer (M2). Power Tazer can cancel fall damage, grant extra jump(s) (configurable), and boost your movement speed by a percentage (configurable) for a duration (configurable). These extra effects can also be enabled or disabled from inside the game via [Risk of Options](https://thunderstore.io/package/Rune580/Risk_Of_Options/).
 
-![Captain Extra Effects preview](./Content%20G/Capn%20gif.gif)
+![Captain Extra Effects preview](https://raw.githubusercontent.com/LowxRise/ROR2--Captain-Extra-Effects/refs/heads/main/Thunderstore/Content%20G/Capn%20gif.gif)
 
 This mod also includes [Phys09](https://thunderstore.io/package/Phys09/)'s [Captain Beacon Cooldown and Tweaks](https://thunderstore.io/package/Phys09/Captain_Beacon_Cooldown_and_Tweaks/) code, letting Captain's beacons recharge after configurable cooldowns so they can be used more than once per stage. These values can also be changed from inside the game via [Risk of Options](https://thunderstore.io/package/Rune580/Risk_Of_Options/).
 
