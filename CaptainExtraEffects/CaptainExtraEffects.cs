@@ -12,6 +12,36 @@ using UnityEngine;
 
 namespace CaptainExtraEffects
 {
+    public sealed class ConfigValue<T>
+    {
+        public ConfigEntry<T> Entry;
+        public readonly T DefaultValue;
+        public readonly T MinValue;
+        public readonly T MaxValue;
+
+        public T Value => Entry.Value;
+
+        public ConfigValue(T defaultValue)
+        {
+            DefaultValue = defaultValue;
+            MinValue = default(T);
+            MaxValue = default(T);
+        }
+
+        public ConfigValue(T defaultValue, T minValue, T maxValue)
+        {
+            DefaultValue = defaultValue;
+            MinValue = minValue;
+            MaxValue = maxValue;
+        }
+
+        public string DefaultAsString()
+        {
+            return $"Default: {DefaultValue}";
+        }
+    }
+
+
     [BepInDependency("com.rune580.riskofoptions", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInDependency(R2API.R2API.PluginGUID)]
@@ -24,32 +54,24 @@ namespace CaptainExtraEffects
         private const string ConfigSectionPowerTazer = "Power Tazer";
         private const string ConfigSectionBeaconsCooldown = "Beacons Cooldown";
 
-        private const float DefaultBoostDuration = 3f;
-        private const int DefaultExtraJumpCount = 1;
-        private const float DefaultSpeedBoostPercent = 40f;
-
-        private static ConfigEntry<float> tazerBoostDuration;
-        private static ConfigEntry<bool> tazerEnableExtraJumps;
-        private static ConfigEntry<int> tazerExtraJumpCount;
-        private static ConfigEntry<bool> tazerEnableSpeedBoost;
-        private static ConfigEntry<float> tazerSpeedBoostPercent;
-        private static ConfigEntry<bool> tazerEnableAgile;
+        private static ConfigValue<float> tazerBoostDuration = new ConfigValue<float>(3f, 1f, 6f);
+        private static ConfigValue<bool> tazerEnableExtraJumps = new ConfigValue<bool>(true);
+        private static ConfigValue<int> tazerExtraJumpCount = new ConfigValue<int>(1, 1, 5);
+        private static ConfigValue<bool> tazerEnableSpeedBoost = new ConfigValue<bool>(true);
+        private static ConfigValue<float> tazerSpeedBoostPercent = new ConfigValue<float>(40f, 0f, 100f);
+        private static ConfigValue<bool> tazerEnableAgile = new ConfigValue<bool>(true);
+        
 
         private static BodyIndex captainBodyIndex = BodyIndex.None;
-
         private static BuffDef tazerBuff;
 
         // beacon cooldown related
-        public static ConfigEntry<bool> EnableBeaconCD { get; set; }
-        public static ConfigEntry<int> HealingBeaconCD { get; set; }
-        public static ConfigEntry<int> ShockingBeaconCD { get; set; }
-        public static ConfigEntry<int> EquipmentBeaconCD { get; set; }
-        public static ConfigEntry<int> HackingBeaconCD { get; set; }
 
-        private const int DefaultHealingBeaconCD =  60;
-        private const int DefaultShockingBeaconCD =  60;
-        private const int DefaultEquipmentBeaconCD =  90;
-        private const int DefaultHackingBeaconCD =  240;
+        private static ConfigValue<bool> EnableBeaconCD = new ConfigValue<bool>(true);
+        private static ConfigValue<int> HealingBeaconCD = new ConfigValue<int>(60, 30, 720);
+        private static ConfigValue<int> ShockingBeaconCD = new ConfigValue<int>(60, 30, 720);
+        private static ConfigValue<int> EquipmentBeaconCD = new ConfigValue<int>(90, 45, 720);
+        private static ConfigValue<int> HackingBeaconCD = new ConfigValue<int>(240, 120, 720);
 
         public float[] beaconCooldowns;
         public string[] beaconNameTokens = new string[]
@@ -132,86 +154,86 @@ namespace CaptainExtraEffects
 
         private void BindConfig()
         {
-            tazerBoostDuration = Config.Bind(
+            tazerBoostDuration.Entry = Config.Bind(
                 ConfigSectionPowerTazer,
                 "Secondary Effects Duration",
-                DefaultBoostDuration,
+                tazerBoostDuration.DefaultValue,
                 new ConfigDescription(
-                    "How long Power Tazer grants Captain an extra jump and the configured move speed bonus (in seconds). Default: " + DefaultBoostDuration,
-                    new AcceptableValueRange<float>(0f, 30f)));
+                    "How long Power Tazer grants Captain an extra jump and the configured move speed bonus (in seconds). " + tazerBoostDuration.DefaultAsString(),
+                    new AcceptableValueRange<float>(tazerBoostDuration.MinValue, tazerBoostDuration.MaxValue)));
 
-            tazerEnableExtraJumps = Config.Bind(
+            tazerEnableExtraJumps.Entry = Config.Bind(
                 ConfigSectionPowerTazer,
                 "Enable Extra Jumps",
-                true,
-                "If enabled, Power Tazer grants extra jumps during the boost duration. Default: True");
+                tazerEnableExtraJumps.DefaultValue,
+                "If enabled, Power Tazer grants extra jumps during the boost duration" + tazerEnableExtraJumps.DefaultAsString());
 
-            tazerExtraJumpCount = Config.Bind(
+            tazerExtraJumpCount.Entry = Config.Bind(
                 ConfigSectionPowerTazer,
                 "Extra Jump Count",
-                DefaultExtraJumpCount,
+                tazerExtraJumpCount.DefaultValue,
                 new ConfigDescription(
-                    "How many extra jumps Power Tazer grants during the boost duration. Default: " + DefaultExtraJumpCount,
-                    new AcceptableValueRange<int>(0, 20)));
+                    "How many extra jumps Power Tazer grants during the boost duration. " + tazerExtraJumpCount.DefaultAsString(),
+                    new AcceptableValueRange<int>(tazerExtraJumpCount.MinValue, tazerExtraJumpCount.MaxValue)));
 
-            tazerEnableSpeedBoost = Config.Bind(
+            tazerEnableSpeedBoost.Entry = Config.Bind(
                 ConfigSectionPowerTazer,
                 "Enable Speed Boost",
-                true,
-                "If enabled, Power Tazer grants the configured move speed bonus during the boost duration. Default: True");
+                tazerEnableSpeedBoost.DefaultValue,
+                "If enabled, Power Tazer grants the configured move speed bonus during the boost duration. " + tazerEnableSpeedBoost.DefaultAsString());
 
-            tazerSpeedBoostPercent = Config.Bind(
+            tazerSpeedBoostPercent.Entry = Config.Bind(
                 ConfigSectionPowerTazer,
                 "Speed Boost Percent",
-                DefaultSpeedBoostPercent,
+                tazerSpeedBoostPercent.DefaultValue,
                 new ConfigDescription(
-                    "Percent move speed bonus while the Power Tazer boost is active. For example 30 will grant +30% speed boost. Default: " + DefaultSpeedBoostPercent,
+                    "Percent move speed bonus while the Power Tazer boost is active. For example 30 will grant +30% speed boost. " + tazerSpeedBoostPercent.DefaultAsString(),
                     new AcceptableValueRange<float>(0f, 300f)));
 
-            tazerEnableAgile = Config.Bind(
+            tazerEnableAgile.Entry = Config.Bind(
                 ConfigSectionPowerTazer,
                 "Enable Agile Tazer Boost",
-                true,
-                "If enabled, Tazer can be used while sprinting. Default: True");
+                tazerEnableAgile.DefaultValue,
+                "If enabled, Tazer can be used while sprinting. " + tazerEnableAgile.DefaultAsString());
 
             // beacon cooldown related
-            EnableBeaconCD  = Config.Bind(
+            EnableBeaconCD.Entry = Config.Bind(
                 ConfigSectionBeaconsCooldown,
                 "Enable Beacons Cooldown",
-                true,
-                "If enabled, Beacons will recharge after certain amount of time. Default: True");
+                tazerEnableAgile.DefaultValue,
+                "If enabled, Beacons will recharge after certain amount of time. " + tazerEnableAgile.DefaultAsString());
 
-            HealingBeaconCD  = Config.Bind(
+            HealingBeaconCD.Entry  = Config.Bind(
                 ConfigSectionBeaconsCooldown,
                 "Healing Beacon Cooldown",
-                DefaultHealingBeaconCD,
+                HealingBeaconCD.DefaultValue,
                 new ConfigDescription(
-                    "Captain's Healing Beacon Cooldown in seconds. Default: " + DefaultHealingBeaconCD,
-                    new AcceptableValueRange<int>(0, 720)));
+                    "Captain's Healing Beacon Cooldown in seconds. " + HealingBeaconCD.DefaultAsString(),
+                    new AcceptableValueRange<int>(HealingBeaconCD.MinValue, HealingBeaconCD.MaxValue)));
 
-            ShockingBeaconCD  = Config.Bind(
+            ShockingBeaconCD.Entry  = Config.Bind(
                 ConfigSectionBeaconsCooldown,
                 "Shocking Beacon Cooldown",
-                DefaultShockingBeaconCD,
+                ShockingBeaconCD.DefaultValue,
                 new ConfigDescription(
-                    "Captain's Shocking Beacon Cooldown in seconds. Default: " + DefaultShockingBeaconCD,
-                    new AcceptableValueRange<int>(0, 720)));
+                    "Captain's Shocking Beacon Cooldown in seconds. " + ShockingBeaconCD.DefaultAsString(),
+                    new AcceptableValueRange<int>(ShockingBeaconCD.MinValue, ShockingBeaconCD.MaxValue)));
 
-            EquipmentBeaconCD  = Config.Bind(
+            EquipmentBeaconCD.Entry = Config.Bind(
                 ConfigSectionBeaconsCooldown,
                 "Equipment Beacon Cooldown",
-                DefaultEquipmentBeaconCD,
+                EquipmentBeaconCD.DefaultValue,
                 new ConfigDescription(
-                    "Captain's Equipment Beacon Cooldown in seconds. Default: " + DefaultEquipmentBeaconCD,
-                    new AcceptableValueRange<int>(0, 720)));
+                    "Captain's Equipment Beacon Cooldown in seconds. Default: " + EquipmentBeaconCD.DefaultAsString(),
+                    new AcceptableValueRange<int>(EquipmentBeaconCD.MinValue, EquipmentBeaconCD.MaxValue)));
 
-            HackingBeaconCD  = Config.Bind(
+            HackingBeaconCD.Entry  = Config.Bind(
                 ConfigSectionBeaconsCooldown,
                 "Hacking Beacon Cooldown",
-                DefaultHackingBeaconCD,
+                HackingBeaconCD.DefaultValue,
                 new ConfigDescription(
-                    "Captain's Hacking Beacon Cooldown in seconds. Default: " + DefaultHackingBeaconCD,
-                    new AcceptableValueRange<int>(0, 720)));
+                    "Captain's Hacking Beacon Cooldown in seconds. " + HackingBeaconCD.DefaultAsString(),
+                    new AcceptableValueRange<int>(HackingBeaconCD.MinValue, HackingBeaconCD.MaxValue)));
 
             this.beaconCooldowns = new float[]
             {
@@ -229,19 +251,21 @@ namespace CaptainExtraEffects
                 return;
             }
 
-            ModSettingsManager.SetModDescription("Adds configurable Power Tazer mobility effects for Captain.");
-            ModSettingsManager.AddOption(new StepSliderOption(tazerBoostDuration));
-            ModSettingsManager.AddOption(new CheckBoxOption(tazerEnableExtraJumps));
-            ModSettingsManager.AddOption(new IntSliderOption(tazerExtraJumpCount, new IntSliderConfig {min = 1, max = 20}));
-            ModSettingsManager.AddOption(new CheckBoxOption(tazerEnableSpeedBoost));
-            ModSettingsManager.AddOption(new StepSliderOption(tazerSpeedBoostPercent,  new StepSliderConfig {min = 0f,max = 300f, increment = 1f}));
-            ModSettingsManager.AddOption(new CheckBoxOption(tazerEnableAgile));
+            ModSettingsManager.SetModDescription("Adds configurable Power Tazer extra effects for Captain, and beacons restock cooldown.");
+            Sprite icon = LoadEmbeddedSprite("ExamplePlugin.Assets.captain-extra-effects-icon-256.png");
+            ModSettingsManager.SetModIcon(icon);
+            ModSettingsManager.AddOption(new StepSliderOption(tazerBoostDuration.Entry, new StepSliderConfig { min = tazerBoostDuration.MinValue, max = tazerBoostDuration.MaxValue}));
+            ModSettingsManager.AddOption(new CheckBoxOption(tazerEnableExtraJumps.Entry));
+            ModSettingsManager.AddOption(new IntSliderOption(tazerExtraJumpCount.Entry, new IntSliderConfig {min = tazerExtraJumpCount.MinValue, max = tazerExtraJumpCount.MaxValue}));
+            ModSettingsManager.AddOption(new CheckBoxOption(tazerEnableSpeedBoost.Entry));
+            ModSettingsManager.AddOption(new StepSliderOption(tazerSpeedBoostPercent.Entry,  new StepSliderConfig {min = tazerSpeedBoostPercent.MinValue, max = tazerSpeedBoostPercent.MaxValue, increment = 1f}));
+            ModSettingsManager.AddOption(new CheckBoxOption(tazerEnableAgile.Entry));
             // beacon cooldown related
-            ModSettingsManager.AddOption(new CheckBoxOption(EnableBeaconCD));
-            ModSettingsManager.AddOption(new IntSliderOption(HealingBeaconCD, new IntSliderConfig {min = 1, max = 720}));
-            ModSettingsManager.AddOption(new IntSliderOption(ShockingBeaconCD, new IntSliderConfig {min = 1, max = 720}));
-            ModSettingsManager.AddOption(new IntSliderOption(EquipmentBeaconCD, new IntSliderConfig {min = 1, max = 720}));
-            ModSettingsManager.AddOption(new IntSliderOption(HackingBeaconCD, new IntSliderConfig {min = 1, max = 720}));
+            ModSettingsManager.AddOption(new CheckBoxOption(EnableBeaconCD.Entry));
+            ModSettingsManager.AddOption(new IntSliderOption(HealingBeaconCD.Entry, new IntSliderConfig {min = HealingBeaconCD.MinValue, max = HealingBeaconCD.MaxValue}));
+            ModSettingsManager.AddOption(new IntSliderOption(ShockingBeaconCD.Entry, new IntSliderConfig {min = ShockingBeaconCD.MinValue, max = ShockingBeaconCD.MaxValue}));
+            ModSettingsManager.AddOption(new IntSliderOption(EquipmentBeaconCD.Entry, new IntSliderConfig {min = EquipmentBeaconCD.MinValue, max = EquipmentBeaconCD.MaxValue}));
+            ModSettingsManager.AddOption(new IntSliderOption(HackingBeaconCD.Entry, new IntSliderConfig {min = HackingBeaconCD.MinValue, max = HackingBeaconCD.MaxValue}));
         }
 
         private static void FireTazer_OnEnter(On.EntityStates.Captain.Weapon.FireTazer.orig_OnEnter orig, FireTazer self)
